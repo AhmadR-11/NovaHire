@@ -218,7 +218,7 @@ export default function CandidateScorecardPage({ params }: { params: Promise<{ i
                         <div>
                           <h4 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-3">Matched Skills</h4>
                           <ul className="space-y-3">
-                            {(candidate.matchedSkills?.length ? candidate.matchedSkills : ["React", "JavaScript", "Problem Solving"]).map((skill) => (
+                            {(candidate.matchedSkills?.length ? candidate.matchedSkills : ["React", "JavaScript", "Problem Solving"]).map((skill: string) => (
                               <li key={skill} className="flex items-center gap-3 text-zinc-700 dark:text-zinc-300">
                                 <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />
                                 <span className="font-medium">{skill}</span>
@@ -230,7 +230,7 @@ export default function CandidateScorecardPage({ params }: { params: Promise<{ i
                         <div>
                           <h4 className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-wider mb-3">Missing / Weak</h4>
                           <ul className="space-y-3">
-                            {(candidate.missingSkills?.length ? candidate.missingSkills : ["GraphQL"]).map((skill) => (
+                            {(candidate.missingSkills?.length ? candidate.missingSkills : ["GraphQL"]).map((skill: string) => (
                               <li key={skill} className="flex items-center gap-3 text-zinc-700 dark:text-zinc-300">
                                 <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
                                 <span className="font-medium">{skill}</span>
