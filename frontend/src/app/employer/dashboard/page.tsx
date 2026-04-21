@@ -3,20 +3,33 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Navbar } from "@/components/shared/Navbar";
-import { mockEmployerJobs } from "@/lib/mockData";
-import { Search, Users, Briefcase, Plus, ChevronRight, TrendingUp, Building2 } from "lucide-react";
+import { getEmployerJobs } from "@/lib/api";
+import { Search, Users, Briefcase, Plus, ChevronRight, TrendingUp, Building2, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 export default function EmployerDashboardPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [isLoadingJobs, setIsLoadingJobs] = useState(true);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem("currentUser");
       if (stored) {
-        setCurrentUser(JSON.parse(stored));
+        const parsedUser = JSON.parse(stored);
+        setCurrentUser(parsedUser);
+        
+        getEmployerJobs()
+          .then(data => {
+            setJobs(data);
+            setIsLoadingJobs(false);
+          })
+          .catch(err => {
+            console.error(err);
+            setIsLoadingJobs(false);
+          });
       } else {
         router.push("/auth/employer");
       }
@@ -62,7 +75,7 @@ export default function EmployerDashboardPage() {
             </div>
             <div>
               <p className="text-sm font-semibold text-zinc-500 uppercase tracking-wider mb-1">Active Postings</p>
-              <h2 className="text-4xl font-black text-zinc-900 dark:text-white">{mockEmployerJobs.length}</h2>
+              <h2 className="text-4xl font-black text-zinc-900 dark:text-white">{jobs.length}</h2>
             </div>
           </motion.div>
 
@@ -131,32 +144,46 @@ export default function EmployerDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                {mockEmployerJobs.map((job) => (
-                  <tr key={job.id} onClick={() => router.push(`/employer/jobs/${job.id}/pipeline`)} className="hover:bg-zinc-50 dark:hover:bg-zinc-950/50 transition-colors group cursor-pointer">
-                    <td className="p-4 pl-8">
-                      <p className="font-bold text-zinc-900 dark:text-white group-hover:text-emerald-600 transition-colors">{job.title}</p>
-                      <p className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Active • Posted {job.postedAt}
-                      </p>
-                    </td>
-                    <td className="p-4">
-                      <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400">{job.location}</p>
-                    </td>
-                    <td className="p-4">
-                      <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400">{job.salary}</p>
-                    </td>
-                    <td className="p-4 text-center">
-                      <div className="inline-flex items-center justify-center px-3 py-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-full font-bold border border-emerald-200 dark:border-emerald-800/30">
-                        {job.candidates}
-                      </div>
-                    </td>
-                    <td className="p-4 pr-8 text-right">
-                      <button className="inline-flex items-center justify-center p-2 text-zinc-400 group-hover:text-emerald-600 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 group-hover:border-emerald-500 rounded-lg transition-all shadow-sm">
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
+                {isLoadingJobs ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center">
+                      <Loader2 className="w-6 h-6 animate-spin text-emerald-500 mx-auto" />
                     </td>
                   </tr>
-                ))}
+                ) : jobs.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-zinc-500">
+                      No job postings yet. Create your first one above!
+                    </td>
+                  </tr>
+                ) : (
+                  jobs.map((job) => (
+                    <tr key={job.id} onClick={() => router.push(`/employer/jobs/${job.id}/pipeline`)} className="hover:bg-zinc-50 dark:hover:bg-zinc-950/50 transition-colors group cursor-pointer">
+                      <td className="p-4 pl-8">
+                        <p className="font-bold text-zinc-900 dark:text-white group-hover:text-emerald-600 transition-colors">{job.title}</p>
+                        <p className="text-xs text-zinc-500 mt-1 flex items-center gap-1">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span> {job.status} • Posted {job.postedAt}
+                        </p>
+                      </td>
+                      <td className="p-4">
+                        <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400">{job.location}</p>
+                      </td>
+                      <td className="p-4">
+                        <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400">{job.salary}</p>
+                      </td>
+                      <td className="p-4 text-center">
+                        <div className="inline-flex items-center justify-center px-3 py-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-full font-bold border border-emerald-200 dark:border-emerald-800/30">
+                          {job.candidates}
+                        </div>
+                      </td>
+                      <td className="p-4 pr-8 text-right">
+                        <button className="inline-flex items-center justify-center p-2 text-zinc-400 group-hover:text-emerald-600 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 group-hover:border-emerald-500 rounded-lg transition-all shadow-sm">
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

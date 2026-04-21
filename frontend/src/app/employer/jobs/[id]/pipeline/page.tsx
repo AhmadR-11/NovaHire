@@ -1,9 +1,9 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Navbar } from "@/components/shared/Navbar";
-import { mockCandidates, mockEmployerJobs } from "@/lib/mockData";
+import { getEmployerJobCandidates, getEmployerJobs } from "@/lib/api";
 import { ArrowLeft, Search, Loader2, Sparkles, ChevronRight, Zap } from "lucide-react";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
@@ -12,14 +12,27 @@ export default function CandidatePipelinePage({ params }: { params: Promise<{ id
   const resolvedParams = use(params);
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
+  const [candidates, setCandidates] = useState<any[]>([]);
+  const [job, setJob] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
   
-  const job = mockEmployerJobs.find(j => j.id === resolvedParams.id);
-  // Default to showing all mock candidates if job not found (just for demo purposes)
-  const candidates = mockCandidates.filter(c => c.jobId === resolvedParams.id || true); 
-
-  if (!job && resolvedParams.id !== "emp_job_1") {
-     // We allow emp_job_1 to pass for demo since we know it has candidates
-  }
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const jobs = await getEmployerJobs();
+        const foundJob = jobs.find((j: any) => j.id === resolvedParams.id);
+        if (foundJob) setJob(foundJob);
+        
+        const cands = await getEmployerJobCandidates(resolvedParams.id);
+        setCandidates(cands);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [resolvedParams.id]);
 
   const filteredCandidates = candidates.filter(c => 
     c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -28,8 +41,8 @@ export default function CandidatePipelinePage({ params }: { params: Promise<{ id
   );
 
   const sortedCandidates = [...filteredCandidates].sort((a, b) => {
-    if (a.status === "Processing") return 1;
-    if (b.status === "Processing") return -1;
+    if (a.status === "PENDING" || a.status === "Processing") return 1;
+    if (b.status === "PENDING" || b.status === "Processing") return -1;
     return (b.matchScore || 0) - (a.matchScore || 0);
   });
 

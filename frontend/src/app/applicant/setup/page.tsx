@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { saveApplicantProfile } from "@/lib/mockData";
+import { saveApplicantProfile } from "@/lib/api";
 import { CheckCircle2, FileText, UploadCloud, User, Loader2, Phone, Briefcase } from "lucide-react";
 
 export default function ApplicantSetupPage() {

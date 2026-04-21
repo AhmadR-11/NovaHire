@@ -3,20 +3,31 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Navbar } from "@/components/shared/Navbar";
-import { mockApplications } from "@/lib/mockData";
-import { Search, Clock, CheckCircle2, XCircle, FileText, ChevronRight, LayoutDashboard } from "lucide-react";
+import { getApplicantApplications } from "@/lib/api";
+import { Search, Clock, CheckCircle2, XCircle, FileText, ChevronRight, LayoutDashboard, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 export default function ApplicantDashboardPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [applications, setApplications] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem("currentUser");
       if (stored) {
         setCurrentUser(JSON.parse(stored));
+        getApplicantApplications()
+          .then(data => {
+            setApplications(data);
+            setIsLoading(false);
+          })
+          .catch(err => {
+            console.error(err);
+            setIsLoading(false);
+          });
       } else {
         router.push("/auth/login");
       }
@@ -64,10 +75,10 @@ export default function ApplicantDashboardPage() {
         {/* Stats Summary */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
           {[
-            { label: "Total Applications", value: "12", color: "text-blue-600" },
-            { label: "Under Review", value: "4", color: "text-yellow-600 dark:text-yellow-500" },
-            { label: "Interviews", value: "2", color: "text-purple-600 dark:text-purple-500" },
-            { label: "Offers", value: "1", color: "text-green-600 dark:text-green-500" }
+            { label: "Total Applications", value: applications.length.toString(), color: "text-blue-600" },
+            { label: "Under Review", value: applications.filter(a => a.status === "PENDING" || a.status === "Under Review").length.toString(), color: "text-yellow-600 dark:text-yellow-500" },
+            { label: "Interviews", value: applications.filter(a => a.status === "Interview").length.toString(), color: "text-purple-600 dark:text-purple-500" },
+            { label: "Offers", value: applications.filter(a => a.status === "Offer").length.toString(), color: "text-green-600 dark:text-green-500" }
           ].map((stat, i) => (
             <motion.div 
               key={stat.label}
@@ -115,7 +126,19 @@ export default function ApplicantDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                {mockApplications.map((app) => (
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={4} className="p-8 text-center">
+                      <Loader2 className="w-8 h-8 animate-spin text-blue-500 mx-auto" />
+                    </td>
+                  </tr>
+                ) : applications.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="p-8 text-center text-zinc-500">
+                      You haven't applied to any jobs yet.
+                    </td>
+                  </tr>
+                ) : applications.map((app) => (
                   <tr key={app.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-950/50 transition-colors group">
                     <td className="p-4 pl-8">
                       <div className="flex items-center gap-4">
@@ -147,7 +170,7 @@ export default function ApplicantDashboardPage() {
           
           {/* Pagination Mock */}
           <div className="p-6 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-sm text-zinc-500">
-            <p>Showing <span className="font-medium text-zinc-900 dark:text-white">1</span> to <span className="font-medium text-zinc-900 dark:text-white">4</span> of <span className="font-medium text-zinc-900 dark:text-white">12</span> results</p>
+            <p>Showing <span className="font-medium text-zinc-900 dark:text-white">{applications.length > 0 ? 1 : 0}</span> to <span className="font-medium text-zinc-900 dark:text-white">{applications.length}</span> of <span className="font-medium text-zinc-900 dark:text-white">{applications.length}</span> results</p>
             <div className="flex gap-2">
               <button className="px-3 py-1 border border-zinc-200 dark:border-zinc-800 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50">Prev</button>
               <button className="px-3 py-1 border border-zinc-200 dark:border-zinc-800 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800">Next</button>

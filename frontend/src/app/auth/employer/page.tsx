@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { ArrowLeft, Mail, Lock, Building2, CheckCircle2, AlertCircle, Loader2, Eye, EyeOff } from "lucide-react";
-import { simulateLogin, simulateSignUp } from "@/lib/mockData";
+import { simulateLogin, simulateSignUp } from "@/lib/api";
 
 export default function EmployerLoginPage() {
   const router = useRouter();
@@ -40,7 +40,7 @@ export default function EmployerLoginPage() {
     // Sign In Flow
     try {
       const user: any = await simulateLogin(email, password);
-      if (user.role !== "employer") {
+      if (user.role.toLowerCase() !== "employer") {
         throw new Error("This email is registered as an applicant. Please login on the applicant portal.");
       }
       setSuccess(`Login successful! Welcome back.`);

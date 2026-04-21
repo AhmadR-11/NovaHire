@@ -1,51 +1,81 @@
 "use client";
 
-import { useState, use } from "react";
+import { useState, use, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/shared/Navbar";
-import { mockJobs } from "@/lib/mockData";
+import { getJobById, applyForJob } from "@/lib/api";
 import { ArrowLeft, MapPin, DollarSign, Clock, Zap, Briefcase, FileText, UploadCloud, CheckCircle2, Loader2, X } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export default function JobDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
-  const job = mockJobs.find(j => j.id === resolvedParams.id);
+  
+  const [job, setJob] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [resumeOption, setResumeOption] = useState<"on_file" | "new">("on_file");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-
   const [newFileName, setNewFileName] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    getJobById(resolvedParams.id)
+      .then(data => {
+        setJob(data);
+        setIsLoading(false);
+      })
+      .catch(err => {
+        console.error(err);
+        setIsLoading(false);
+      });
+  }, [resolvedParams.id]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-black font-sans flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+      </div>
+    );
+  }
 
   if (!job) {
-    notFound();
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-black font-sans flex items-center justify-center flex-col">
+        <h1 className="text-2xl font-bold mb-4">Job Not Found</h1>
+        <Link href="/jobs" className="text-blue-500 hover:underline">Return to Job Board</Link>
+      </div>
+    );
   }
 
   const handleApply = () => {
     setIsModalOpen(true);
   };
 
-  const handleSubmitApplication = () => {
+  const handleSubmitApplication = async () => {
     // Validation
-    if (resumeOption === "new" && !newFileName) {
-      alert("Please select a file to upload as your new resume.");
+    if (!selectedFile) {
+      alert("Please select a file to upload as your resume.");
       return;
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
+    try {
+      await applyForJob(resolvedParams.id, selectedFile);
       setIsSubmitting(false);
       setIsSuccess(true);
       setTimeout(() => {
         setIsModalOpen(false);
         setIsSuccess(false);
-        // Reset state for next time
-        setResumeOption("on_file");
         setNewFileName("");
+        setSelectedFile(null);
       }, 2000);
-    }, 1500);
+    } catch (err: any) {
+      console.error(err);
+      alert(err.message || "Failed to submit application. Please ensure you are logged in as an Applicant and the file is valid.");
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -169,47 +199,23 @@ export default function JobDetailsPage({ params }: { params: Promise<{ id: strin
                     <h3 className="font-semibold text-zinc-900 dark:text-white mb-4">Resume Options</h3>
                     
                     <div className="space-y-3 mb-8">
-                      <label className={`flex items-center p-4 border-2 rounded-2xl cursor-pointer transition-colors ${resumeOption === "on_file" ? "border-blue-500 bg-blue-50/50 dark:bg-blue-900/10" : "border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"}`}>
-                        <input 
-                          type="radio" 
-                          name="resume" 
-                          value="on_file" 
-                          checked={resumeOption === "on_file"}
-                          onChange={() => setResumeOption("on_file")}
-                          className="w-5 h-5 text-blue-600 focus:ring-blue-500 border-zinc-300"
-                        />
-                        <div className="ml-4 flex items-center gap-3">
-                          <FileText className="w-5 h-5 text-blue-500" />
-                          <div>
-                            <p className="font-medium text-zinc-900 dark:text-zinc-200">Use resume on file</p>
-                            <p className="text-sm text-zinc-500">JohnDoe_Resume.pdf</p>
-                          </div>
-                        </div>
-                      </label>
-
-                      <label className={`relative flex items-center p-4 border-2 rounded-2xl cursor-pointer transition-colors ${resumeOption === "new" ? "border-blue-500 bg-blue-50/50 dark:bg-blue-900/10" : "border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"}`}>
+                      <label className={`relative flex items-center p-4 border-2 rounded-2xl cursor-pointer transition-colors ${selectedFile ? "border-blue-500 bg-blue-50/50 dark:bg-blue-900/10" : "border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"}`}>
                         <input 
                           type="file" 
                           accept=".pdf,.doc,.docx"
-                          onClick={() => setResumeOption("new")}
                           onChange={(e) => {
-                             if (e.target.files?.[0]) setNewFileName(e.target.files[0].name);
+                             if (e.target.files?.[0]) {
+                               setNewFileName(e.target.files[0].name);
+                               setSelectedFile(e.target.files[0]);
+                             }
                           }}
                           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
                         />
-                        <input 
-                          type="radio" 
-                          name="resume" 
-                          value="new" 
-                          readOnly
-                          checked={resumeOption === "new"}
-                          className="w-5 h-5 text-blue-600 focus:ring-blue-500 border-zinc-300 relative z-20 pointer-events-none"
-                        />
-                        <div className="ml-4 flex items-center gap-3 relative z-20 pointer-events-none">
+                        <div className="flex items-center gap-3 relative z-20 pointer-events-none">
                           {newFileName ? <FileText className="w-5 h-5 text-green-500" /> : <UploadCloud className="w-5 h-5 text-zinc-400" />}
                           <div>
                             <p className={`font-medium ${newFileName ? 'text-green-600 dark:text-green-500' : 'text-zinc-900 dark:text-zinc-200'}`}>
-                              {newFileName ? "New resume attached" : "Upload new resume"}
+                              {newFileName ? "Resume attached" : "Upload your resume"}
                             </p>
                             <p className="text-sm text-zinc-500">{newFileName ? newFileName : "PDF, DOC, DOCX up to 5MB"}</p>
                           </div>

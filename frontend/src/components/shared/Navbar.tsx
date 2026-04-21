@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Briefcase, ArrowRight, User as UserIcon, LogOut } from "lucide-react";
-import { logout } from "@/lib/mockData";
+import { logout } from "@/lib/api";
 
 export function Navbar() {
   const router = useRouter();
@@ -55,7 +55,7 @@ export function Navbar() {
       className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 bg-white/70 dark:bg-black/70 backdrop-blur-md border-b border-zinc-200 dark:border-white/10"
     >
       <Link 
-        href={currentUser ? (currentUser.role === "applicant" ? "/applicant/dashboard" : "/employer/dashboard") : "/"} 
+        href={currentUser ? (currentUser.role?.toLowerCase() === "applicant" ? "/applicant/dashboard" : "/employer/dashboard") : "/"} 
         className="flex items-center gap-2 text-xl font-bold tracking-tighter"
       >
         <div className="bg-blue-600 p-1.5 rounded-lg">
@@ -76,7 +76,7 @@ export function Navbar() {
           </>
         )}
 
-        {currentUser?.role === "applicant" && (
+        {currentUser?.role?.toLowerCase() === "applicant" && (
           <>
             <button onClick={() => handleNav("/jobs")} className="hidden sm:block text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer">
               Find Jobs
@@ -90,7 +90,7 @@ export function Navbar() {
           </>
         )}
 
-        {currentUser?.role === "employer" && (
+        {currentUser?.role?.toLowerCase() === "employer" && (
           <>
             <button onClick={() => handleNav("/employer/post")} className="hidden sm:block text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer">
               Post a Job
@@ -104,7 +104,7 @@ export function Navbar() {
         {currentUser ? (
           <div className="flex items-center gap-4 border-l border-zinc-200 dark:border-zinc-800 pl-6">
             <Link 
-              href={currentUser.role === "applicant" ? "/applicant/dashboard" : "/employer/dashboard"} 
+              href={currentUser.role?.toLowerCase() === "applicant" ? "/applicant/dashboard" : "/employer/dashboard"} 
               className="hidden sm:flex items-center gap-2 text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-white transition-colors"
             >
               Dashboard

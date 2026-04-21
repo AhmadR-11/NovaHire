@@ -1,40 +1,37 @@
 # AI Agent Handoff & Context Document
 
-**Project:** NovaHire Frontend
-**Purpose:** This document provides AI agents with a comprehensive understanding of the current project state, architecture, and remaining work. Read this before suggesting architectural changes.
+**Project:** NovaHire Full-Stack ATS
+**Purpose:** This document provides AI agents with a comprehensive understanding of the current project state, architecture, and remaining work.
 
 ## 🏗 System Architecture
 
-NovaHire is purely a frontend prototype right now. It uses the **Next.js App Router** (`/src/app`).
-There is NO real backend. All data persistence, authentication, and "AI processing" is simulated entirely on the client-side.
+NovaHire is a full-stack application using **Next.js App Router** (frontend) and **Node.js/Express + MongoDB** (backend).
 
-### The Mock Backend (`src/lib/mockData.ts`)
-This is the most critical file for data flow. It acts as our database.
-- It seeds initial data (`mockJobs`, `mockCandidates`, `mockEmployerJobs`).
-- It contains simulated asynchronous API calls (e.g., `simulateLogin`, `updateCandidateStatus`) wrapped in `setTimeout` to mimic network latency and show loading spinners in the UI.
-- It leverages `localStorage` to persist "logged in" user sessions across page reloads.
+### The Real Backend (`backend-node/`)
+- Mongoose schemas represent `User`, `EmployerProfile`, `ApplicantProfile`, `Job`, and `Application`.
+- Authentication uses `jsonwebtoken` and `bcryptjs`. Protected routes use `authMiddleware` and role-specific middleware (`requireEmployer`, `requireApplicant`).
 
-### Routing Paradigm
-- Public routes: `/`, `/jobs` (viewing only), `/auth/login`, `/auth/employer`
-- Applicant protected routes: `/applicant/dashboard`, `/applicant/setup`
-- Employer protected routes: `/employer/dashboard`, `/employer/setup`, `/employer/jobs/new`, `/employer/jobs/[id]/pipeline`, `/employer/candidate/[id]`
-- Navigation state is handled globally by `src/components/shared/Navbar.tsx`, which conditionally renders links based on the `currentUser` object stored in `localStorage`.
+### The API Client (`frontend/src/lib/api.ts`)
+- The UI completely replaced the old `mockData.ts` with real `fetch` calls to the Express server.
+- The `api.ts` file intercepts API calls, injects the JWT token, and handles the network operations.
 
-## 🎨 Design System & UI/UX Rules
-1. **Aesthetic Divisions:**
-   - **Applicants:** Friendly, B2C style. Accents are generally Blue.
-   - **Employers:** Professional, B2B style. Accents are strictly Emerald/Green.
-2. **Components:** Do not use heavy UI libraries (like Material UI). Stick to raw Tailwind CSS and Framer Motion. 
-3. **Icons:** Always use `lucide-react`.
-4. **Modals & Overlays:** Must use `framer-motion` for smooth entrance/exit (`AnimatePresence`). 
-5. **Glassmorphism:** Heavily utilized in navigation and modals (`bg-white/70 backdrop-blur-md`).
+## ✅ Done and Dusted Work
+- **Authentication:** `POST /api/auth/register` and `POST /api/auth/login` completely functional with JWT and bcrypt.
+- **Employer Workflows:**
+  - `POST /api/employer/profile`: Employer profile creation locked behind `requireEmployer`.
+  - `POST /api/employer/jobs`: Job creation dynamically linked to the employer's `_id`.
+  - `GET /api/employer/jobs`: Live fetching of employer's jobs for the Dashboard.
+  - `GET /api/employer/jobs/:jobId/candidates`: Pipeline candidate fetching with populated names.
+  - `GET /api/applications/:id`: Live Candidate Scorecard fetching.
+  - `PATCH /api/applications/:id/status`: Updating application status (e.g., Reject / Interview).
+- **Applicant Workflows:**
+  - `POST /api/applicant/profile`: Applicant profile creation locked behind `requireApplicant` (Done).
+  - `POST /api/applicant/apply`: Live application submission with Multer PDF upload.
+  - `GET /api/applicant/applications`: Live fetching of user's application history.
 
-## 🛑 Known Limitations (To be fixed by real backend later)
-- Resumes are not actually uploaded to an S3 bucket; they are stored locally in state or simulated.
-- The "Candidate Scorecard" PDF viewer is a hardcoded UI mock, not an actual PDF rendering canvas (like `react-pdf`).
-- AI "Processing" is just a `setTimeout` that reveals hardcoded strings.
+- **Job Board Workflows:**
+  - `GET /api/jobs`: Public live fetching of all active jobs.
+  - `GET /api/jobs/:id`: Public live fetching of a specific job's details.
 
-## 🚀 Next Steps for Development
-1. Extract reusable UI components (Buttons, Inputs, Modals) from the page files into `src/components/ui`.
-2. Implement Zod validation on the Job Creation and Onboarding forms.
-3. Prepare the data fetching layer using `SWR` or `React Query` to easily swap out `mockData.ts` for real `fetch` calls.
+## 🚀 Remaining Work
+- Replace remaining UI mock fallbacks in `api.ts` (like `mockEmployerJobs`) with live endpoints.

@@ -1,19 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Navbar } from "@/components/shared/Navbar";
-import { Search, MapPin, DollarSign, Clock, Zap, Filter, Briefcase } from "lucide-react";
-import { mockJobs } from "@/lib/mockData";
+import { Search, MapPin, DollarSign, Clock, Zap, Filter, Briefcase, Loader2 } from "lucide-react";
+import { getAllJobs } from "@/lib/api";
 
 export default function JobBoardPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    getAllJobs()
+      .then(data => {
+        setJobs(data);
+        setIsLoading(false);
+      })
+      .catch(err => {
+        console.error(err);
+        setIsLoading(false);
+      });
+  }, []);
 
   const filters = ["All", "Full-time", "Contract", "Remote", "Engineering", "Design"];
 
-  const filteredJobs = mockJobs.filter((job) => {
+  const filteredJobs = jobs.filter((job) => {
     const matchesSearch = job.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
                           job.company.toLowerCase().includes(searchTerm.toLowerCase());
     
@@ -99,7 +113,11 @@ export default function JobBoardPage() {
 
         {/* Job List */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-          {filteredJobs.length > 0 ? (
+          {isLoading ? (
+            <div className="col-span-full py-20 flex justify-center">
+              <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+            </div>
+          ) : filteredJobs.length > 0 ? (
             filteredJobs.map((job, index) => (
               <Link href={`/jobs/${job.id}`} key={job.id} className="block">
                 <motion.div 
@@ -143,7 +161,7 @@ export default function JobBoardPage() {
                     </div>
 
                     <div className="flex flex-wrap gap-2 mb-8">
-                      {job.tags.map(tag => (
+                      {job.tags.map((tag: string) => (
                         <span key={tag} className="px-3 py-1 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-xs font-medium rounded-lg">
                           {tag}
                         </span>

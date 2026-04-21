@@ -1,30 +1,29 @@
-# Claude Custom Instructions for NovaHire Frontend
+# Claude Custom Instructions for NovaHire Frontend & Backend
 
-When generating code or reviewing PRs for the NovaHire frontend, strictly adhere to the following guidelines:
+When generating code or reviewing PRs for the NovaHire full-stack app, strictly adhere to the following guidelines:
 
 ## 1. Code Style & Standards
-- Use **TypeScript** strictly. Avoid using `any` unless absolutely necessary (e.g., interacting with the current `mockData.ts` setup). Prefer explicit interfaces for Jobs, Candidates, and Users.
-- Use **functional components** with React Hooks.
-- Ensure all pages in the `app` directory include the `"use client";` directive at the top if they utilize hooks (`useState`, `useEffect`, `useRouter`) or `framer-motion`.
+- Use **TypeScript** strictly. Avoid using `any` unless absolutely necessary.
+- Use **functional components** with React Hooks in the Next.js frontend.
+- Backend uses **Node.js, Express, and Mongoose**. Controller and routes must be cleanly separated.
 
 ## 2. Tailwind CSS Guidelines
 - Build complex layouts using Flexbox and CSS Grid natively via Tailwind.
 - Ensure responsive design using `sm:`, `md:`, `lg:` breakpoints. Mobile-first is required.
-- Maintain Dark Mode compatibility. Every background, border, and text color must have a `dark:` variant (e.g., `bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white`).
-- Avoid arbitrary Tailwind values (`w-[314px]`) when standard spacing tokens (`w-80`) suffice.
+- Maintain Dark Mode compatibility.
 
 ## 3. Animations & Interactions
-- Always wrap interactive elements (buttons, links, cards) with Tailwind hover states (`hover:bg-zinc-50 transition-colors`).
-- For page transitions, list entrances, and modals, strictly use `framer-motion`. Use standard spring animations for a premium feel.
-- When elements are added or removed from the DOM (like the Application Modal or AI Analysis loader), wrap them in `<AnimatePresence>` for smooth exit animations.
+- Always wrap interactive elements with Tailwind hover states.
+- For page transitions, list entrances, and modals, strictly use `framer-motion`.
 
-## 4. State Management & Data Fetching
-- For now, all data requests MUST go through `src/lib/mockData.ts`. 
-- Simulate async loading states using `useState` (`isLoading`, `isSubmitting`) to show spinners (`Loader2` from `lucide-react` with `animate-spin` class).
-- Handle errors gracefully in the UI. If a mock function throws, display it in a red error banner, do not just `console.log` it.
+## 4. State Management & API
+- All data requests MUST go through `src/lib/api.ts` which connects to the real `http://localhost:5000/api` Express backend.
+- `mockData.ts` has been fully removed. Do not reference it.
+- JWT tokens are stored in `localStorage` and attached to `Authorization: Bearer <token>` automatically in `api.ts`.
 
 ## 5. File Structure Enforcement
-- **Pages:** `src/app/...`
-- **Shared UI:** `src/components/shared/...`
-- **Mock DB:** `src/lib/mockData.ts`
-- **Do not** create auxiliary components in the same file as the Page component unless it's a very small, single-use sub-component. Extract larger repeating chunks.
+- **Frontend Pages:** `frontend/src/app/...`
+- **Shared UI:** `frontend/src/components/shared/...`
+- **API Client:** `frontend/src/lib/api.ts`
+- **Backend Controllers:** `backend-node/src/controllers/...`
+- **Backend Models:** `backend-node/src/models/...`

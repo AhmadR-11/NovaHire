@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { saveEmployerProfile } from "@/lib/mockData";
+import { saveEmployerProfile } from "@/lib/api";
 import { CheckCircle2, Building2, UploadCloud, Link as LinkIcon, Loader2, Image as ImageIcon } from "lucide-react";
 
 export default function EmployerSetupPage() {

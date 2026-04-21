@@ -3,18 +3,32 @@
 import { use, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/shared/Navbar";
-import { mockCandidates, updateCandidateStatus } from "@/lib/mockData";
+import { getCandidateById, updateCandidateStatus } from "@/lib/api";
 import { ArrowLeft, Sparkles, FileText, CheckCircle2, XCircle, Zap, Loader2, Download, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export default function CandidateScorecardPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
-  const candidate = mockCandidates.find(c => c.id === resolvedParams.id);
-  
-  const [isProcessing, setIsProcessing] = useState(candidate?.status === "Processing");
-  const [currentStatus, setCurrentStatus] = useState(candidate?.status);
+  const [candidate, setCandidate] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [currentStatus, setCurrentStatus] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
+
+  useEffect(() => {
+    getCandidateById(resolvedParams.id)
+      .then(data => {
+        setCandidate(data);
+        setCurrentStatus(data.status);
+        setIsProcessing(data.status === "Processing" || data.status === "PENDING");
+        setIsLoading(false);
+      })
+      .catch(err => {
+        console.error(err);
+        setIsLoading(false);
+      });
+  }, [resolvedParams.id]);
 
   // Simulate AI processing finishing if it's currently processing
   useEffect(() => {
@@ -26,8 +40,20 @@ export default function CandidateScorecardPage({ params }: { params: Promise<{ i
     }
   }, [isProcessing]);
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-black font-sans pb-24 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
+      </div>
+    );
+  }
+
   if (!candidate) {
-    notFound();
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-black font-sans pb-24 flex items-center justify-center">
+        <p className="text-zinc-500 text-lg">Candidate application not found.</p>
+      </div>
+    );
   }
 
   const handleUpdateStatus = async (newStatus: string) => {

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { ArrowLeft, Mail, Lock, Briefcase, Users, Building2, CheckCircle2, AlertCircle, Loader2, Eye, EyeOff } from "lucide-react";
-import { simulateLogin, simulateSignUp } from "@/lib/mockData";
+import { simulateLogin, simulateSignUp } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,7 +32,7 @@ export default function LoginPage() {
           if (role === "applicant") {
             router.push("/applicant/setup");
           } else {
-            setIsSignUp(false); // just fallback for employer for now
+            router.push("/employer/setup");
           }
         }, 1000);
       } catch (err: any) {
@@ -45,15 +45,15 @@ export default function LoginPage() {
     // Sign In Flow
     try {
       const user: any = await simulateLogin(email, password);
-      if (user.role !== role) {
+      if (user.role.toLowerCase() !== role.toLowerCase()) {
         throw new Error(`This email is registered as an ${user.role}.`);
       }
-      setSuccess(`Login successful! Welcome back, ${user.firstName}.`);
+      setSuccess(`Login successful! Welcome back, ${user.firstName || ''}.`);
       setTimeout(() => {
         if (role === "applicant") {
           router.push("/jobs"); // Send applicant to jobs page
         } else {
-          router.push("/employer"); // Send employer to employer dashboard
+          router.push("/employer/dashboard"); // Send employer to employer dashboard
         }
       }, 1000);
     } catch (err: any) {

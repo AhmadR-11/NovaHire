@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/shared/Navbar";
-import { saveJobPosting } from "@/lib/mockData";
+import { saveJobPosting } from "@/lib/api";
 import { ArrowLeft, Briefcase, MapPin, DollarSign, Loader2, X, Tags, AlignLeft } from "lucide-react";
 import Link from "next/link";
 
@@ -46,7 +46,13 @@ export default function CreateJobPage() {
 
     setIsLoading(true);
     try {
-      await saveJobPosting({ ...formData, tags: skills });
+      await saveJobPosting({ 
+        title: formData.title,
+        location: formData.location,
+        salaryRange: formData.salary,
+        description: formData.description,
+        requiredSkills: skills 
+      });
       router.push("/employer/dashboard");
     } catch (err) {
       console.error(err);
